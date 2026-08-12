@@ -9,11 +9,12 @@
 [生成端/模式]；VID-xx；完整X秒；[单镜头/多镜头]；[画幅/分辨率等已确认参数]；[有/无对白、BGM、字幕、水印]。
 
 【素材绑定】
-图片1：[资产ID → CHAR/LOOK/PROP/SET/PAL/PANEL-ID-CLEAN → 锁定属性 → 适用USE镜头]
+图片1：[CHARACTER_BOARD → CHAR-ID → 角色名 → 锁定身份/脸型/五官/发型/体型/固定妆造 → 适用USE镜头 → `--character-ref CHAR-ID=<source>` → `--require-character CHAR-ID`]
 图片2：...
 音频1：[VOICE/AUD-ID → 用途 → 适用时间]
 [色卡图片必须写“REFERENCE-ONLY COLOR：只参考P编号、色彩分工、相对占比与调色方向，不渲染色块、文字、HEX、边框或版式”。]
 [分镜参考只绑定用户或剧情选中的 `PANEL-ID-CLEAN`；不得绑定 `PAGE/PANEL-REVIEW`、无关格、SKIP格、箭头、节点、图例、文字或页面边框。]
+[角色板必须排在所有非角色参考之前；仅在提示词中写“参考角色图”而没有对应 `--character-ref` 不算绑定，缺少任一当前USE角色图时禁止创建视频任务。]
 
 【STYLE LOCK｜仅VID-xx】
 [主模式和可观察的材质/曝光/颗粒/反差/空气/表演质感。把参考来源按色彩、光线、摄影、场景、表演、节奏或声音职能转译；不迁移参考作品剧情，不列无关参考名。]

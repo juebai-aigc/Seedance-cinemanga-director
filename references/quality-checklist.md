@@ -79,6 +79,9 @@
 - [ ] 未发生无解释越轴；
 - [ ] 多条模式的起始帧完整继承上一条尾帧。
 - [ ] 每个USE镜头中的必要角色ID都能唯一反查到独立角色板；
+- [ ] 实际视频请求中，每个当前USE角色均有且只有一个 `--character-ref CHAR-ID=<source>`，并有对应 `--require-character CHAR-ID`；角色板排在其他参考图之前；
+- [ ] dry-run的首个text项包含自动生成的“角色参考图强绑定”，逐项写明图片N仅绑定哪个CHAR-ID；后续对应图片项均为 `role: reference_image`；
+- [ ] 未把角色板只写进提示词或只作为无类型 `--image-url`；缺图、重复ID、错误ID或图片顺序不一致时已停止创建任务；
 - [ ] 每张执行分镜页只绑定一个VID，并明确覆盖的USE镜头；每个被选单格可反查VID/PANEL/CLEAN-ASSET/Sxx/时间段；
 - [ ] 执行素材绑定清单、视频提示词【图片绑定】和API content使用完全相同的图片顺序；
 
