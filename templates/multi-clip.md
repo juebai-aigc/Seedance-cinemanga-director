@@ -76,7 +76,7 @@ _::~CLIP_START::~_
 - 单格选择：[按剧情与USE状态列出本条需要的PANEL-ID-CLEAN；REVIEW路线只用于自然语言编译]
 
 【本条执行素材绑定清单】
-[从全局素材注册表中只选择本条USE镜头需要的素材，并按API图片顺序重新编号：`图片1｜CHARACTER_BOARD｜CHAR-001角色名｜USE:S01,S03｜source:<URL/asset URI>`；随后列剧情选中的 `STORYBOARD_PANEL_CLEAN｜VID-01/PANEL-ID/Sxx｜时间段`、必要场景板和上一条尾帧。每个USE镜头必要角色都必须唯一关联独立角色板；PAGE/PANEL-REVIEW与无关格不进入清单；下一VID重新生成本条清单。]
+[从全局素材注册表中只选择本条USE镜头需要的素材，并按API图片顺序重新编号：`图片1｜CHARACTER_BOARD｜CHAR-001角色名｜USE:S01,S03｜source:<URL/asset URI>｜CLI:--character-ref CHAR-001=<source>｜REQUIRED:--require-character CHAR-001`；所有角色板在前，随后才列使用 `--image-url` 的 `STORYBOARD_PANEL_CLEAN｜VID-01/PANEL-ID/Sxx｜时间段`、必要场景板和上一条尾帧。每个USE镜头必要角色都必须唯一关联独立角色板且进入REQUIRED清单；PAGE/PANEL-REVIEW与无关格不进入清单；下一VID重新生成本条清单和临时图片编号。]
 
 【本条可修订定位】
 [列 `VIDEO-VID-xx`、PAGE-ID、PANEL-ID/CLEAN-ASSET-ID、Sxx与t_start–t_end、当前版本；生成完成后将PENDING更新为实际Rxx。用户不满意时据此只定位当前单格、当前VID或具体时间段。]

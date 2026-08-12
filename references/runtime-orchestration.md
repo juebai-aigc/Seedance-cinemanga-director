@@ -11,7 +11,7 @@
 5. **双层详细分镜图**：所有执行信息准备完成后，先生成无字无箭头的CLEAN画格/页面，再在同构副本上确定性叠加镜头号、信息栏及CAM/ACT/GAZE/FOCUS/LIGHT/READ，形成REVIEW审阅页；每格建立稳定PANEL-ID并导出独立CLEAN单格。
 6. **单格选择与导演编译**：根据小说/剧本、USE状态和当前VID选择需要的视频PANEL-ID；读取REVIEW层路线并转成自然语言，只绑定对应CLEAN单格。随后只加载当前 3D 或真人专项规则，先按 `references/prompt-compiler.md` 优化原提示词，再按 `templates/compiled-video-prompt.md` 编译当前VID唯一可复制视频提示词；电影质感转译为可执行摄影/光色/材质/运动/声音，人物生命感转译为目标—阻碍—刺激—反应及可见微动作；排除SKIP、REVIEW路线层、部门会审表和制作标注。
 7. **硬门槛质检**：检查剧情忠实度、角色绑定、镜头取舍、路线、时间预算、物理可信度、STYLE/PAL/LOOK/PERF/LGT/AUD作用域、声音与连续性。
-8. **请求预检**：API 由下载者在宿主环境中自行配置。先执行离线 `doctor`，再建立当前条执行素材绑定清单，把可复制视频提示词写入临时 UTF-8 文件；逐项核对角色ID、VID/PANEL/CLEAN-ASSET-ID、PAL-ID、USE镜头和图片编号，再按必要角色板、被选CLEAN单格、场景板、可选REFERENCE-ONLY COLOR色卡和尾帧的声明顺序构建 API 请求，并先执行 `--dry-run`。REVIEW板、箭头、节点、图例和无关格不得提交。
+8. **请求预检**：API 由下载者在宿主环境中自行配置。先执行离线 `doctor`，再建立当前条执行素材绑定清单，把可复制视频提示词写入临时 UTF-8 文件；逐项核对角色ID、VID/PANEL/CLEAN-ASSET-ID、PAL-ID、USE镜头和图片编号。每个当前USE角色必须同时出现在 `--character-ref CHAR-ID=URL/asset URI` 和 `--require-character CHAR-ID` 中；角色板排在其他参考图之前，其他素材才使用 `--image-url`。先执行 `--dry-run` 并检查自动生成的“角色参考图强绑定”首段及每个角色图片项。REVIEW板、箭头、节点、图例和无关格不得提交。
 9. **用户授权**：只有用户明确要求实际生成且凭证、模型权限、费用预期均已确认，才创建任务。
 10. **异步执行**：创建任务，轮询至终态；成功时下载成片，失败时返回官方错误，不虚构结果。若创建响应在返回任务ID前发生不确定网络错误，先用 `list` 恢复已有任务，不重发可能计费的 POST。
 11. **成片复核**：如果执行环境能读取视频或抽帧，按 `references/quality-checklist.md` 复核身份、动作、空间、路线结果、光影、对白与尾帧。需要重试时先指出具体失败项，再最小幅度修订提示词；不得无上限自动重试付费任务。
@@ -25,12 +25,12 @@
 python scripts/seedance_client.py doctor
 # 仅在用户主动要求核验其自有配置时执行；只发起读取任务列表的请求
 python scripts/seedance_client.py doctor --remote
-python scripts/seedance_client.py create --prompt-file <临时提示词文件> --dry-run
-python scripts/seedance_client.py create --prompt-file <临时提示词文件> --wait --output <目标视频路径>
+python scripts/seedance_client.py create --prompt-file <临时提示词文件> --character-ref CHAR-001=<角色板URL> --require-character CHAR-001 --image-url <CLEAN分镜URL> --dry-run
+python scripts/seedance_client.py create --prompt-file <临时提示词文件> --character-ref CHAR-001=<角色板URL> --require-character CHAR-001 --image-url <CLEAN分镜URL> --wait --output <目标视频路径>
 python scripts/seedance_client.py list --status running --filter-model <推理接入点ID>
 ```
 
-多参考图按执行素材清单顺序重复传入 `--image-url`；参数接受 API 可访问的 HTTPS URL（仅本机环回测试允许 HTTP），也接受已授权可信人物素材的 `asset://asset-id`，客户端会写入 `role: reference_image`。每个角色必须使用独立角色板；宫格/故事板只提交剧情选中的 `PANEL-ID-CLEAN`，REVIEW标注层只用于编译路线；色卡如提交则必须是当前VID的无UI `REFERENCE-ONLY COLOR`，提示词同时写关键P编号/HEX/对象并禁止渲染标签版式。当前条不需要的角色、无关格、其他VID色卡、SKIP镜头与文档装饰图不得提交。首尾帧、视频、音频或账户新增格式使用 `--content-json` 透传当前官方结构，不得自行猜测字段。
+角色板只能按执行素材清单顺序重复传入 `--character-ref CHAR-ID=URL`，并对全部当前USE角色重复传入 `--require-character CHAR-ID`；分镜、场景和尾帧等非角色素材才使用通用 `--image-url`。两类参数都接受 API 可访问的 HTTPS URL（仅本机环回测试允许 HTTP）或已授权可信人物素材的 `asset://asset-id`，最终官方内容项仍写入 `role: reference_image`。客户端在本地保存CHAR-ID映射、把角色板置于图片序列最前，并自动写入强绑定提示词；最终提示词内出现的全部 `CHAR-ID` 也会自动进入必需集合，缺少任一对应角色图时在创建前失败。`--require-character` 用于补充隐含、画外进入或正文未写出的必需角色。宫格/故事板只提交剧情选中的 `PANEL-ID-CLEAN`，REVIEW标注层只用于编译路线；色卡如提交则必须是当前VID的无UI `REFERENCE-ONLY COLOR`。`--content-json` 属于高级透传模式，客户端无法替宿主推断角色身份；含人物的请求必须由宿主自行执行同等的CHAR-ID完整性检查，否则禁止创建。
 
 ## AI 行为边界
 

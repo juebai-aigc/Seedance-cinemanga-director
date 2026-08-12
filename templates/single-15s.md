@@ -38,7 +38,7 @@ _::~OUTPUT_START::~_
 [为每个可生成目标登记稳定ID、显示序号、当前版本和定位别名：`IMG-CHAR-001｜角色A角色板/图1｜R01`、`PAGE-VID01-CLEAN/REVIEW｜VID-01双层分镜页｜R01`、`PANEL-VID01-01-CLEAN｜第1格/S01｜R01`、`VIDEO-VID-01｜本条视频｜PENDING`、`IMG-VID-01-TAIL｜接力尾帧｜PENDING`。版本更新时稳定ID不变，只递增Rxx；后续用户可按ID、图片序号、PANEL-ID、角色名、镜头号或时间段要求定点修订。]
 
 【执行素材绑定清单】
-[按图片编号逐项输出：`图片1｜CHARACTER_BOARD｜CHAR-001角色名｜USE:S01,S03｜source:<提示词阶段待定；执行阶段填HTTPS URL或asset URI>`；角色板之后只列剧情选中的 `PANEL-ID-CLEAN → Sxx/Sxx-Kxx → VID时间段`、必要场景板和上一条尾帧。每个USE镜头中的必要角色必须能反查到唯一角色板；PAGE/PANEL-REVIEW及箭头标注禁止进入清单；该顺序就是API content顺序。]
+[按图片编号逐项输出：`图片1｜CHARACTER_BOARD｜CHAR-001角色名｜USE:S01,S03｜source:<提示词阶段待定；执行阶段填HTTPS URL或asset URI>｜CLI:--character-ref CHAR-001=<source>｜REQUIRED:--require-character CHAR-001`；角色板必须排在其他图片之前。随后只列剧情选中的 `PANEL-ID-CLEAN → Sxx/Sxx-Kxx → VID时间段`、必要场景板和上一条尾帧，它们使用通用 `--image-url`。每个USE镜头中的必要角色必须能反查到唯一角色板且同时出现在REQUIRED清单；PAGE/PANEL-REVIEW及箭头标注禁止进入清单；该顺序就是API content顺序。]
 
 【详细分镜图】
 [按已选形式和 `templates/storyboard-board.md` 生成同构双层高分辨率分镜：CLEAN层无字无箭头，REVIEW层在相同画格上叠加镜头号、阅读顺序、逐镜起止时间、单镜时长Δt与AI可辨识路线。每个USE格分配PANEL-ID并导出独立CLEAN单格。本板只对应VID-01；REVIEW页头显示 `VID-01｜T_video=15.0s｜0.0–15.0s｜MAX 15.0s`。REVIEW信息栏继续保留景别、机位/焦段感、构图、角色ID/站位/视线/动作、原台词/声音、道具、光影、转场和连续性锚点；首镜从0.0秒开始，末镜在15.0秒结束。路线标注置于边框或信息栏；实际视频按剧情选择PANEL-ID，先把路线编译成自然语言，再只提交CLEAN单格。]

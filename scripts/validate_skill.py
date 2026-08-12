@@ -326,6 +326,8 @@ def main() -> None:
         "REFERENCE-ONLY COLOR",
         "PANEL-ID-CLEAN",
         "PAGE/PANEL-REVIEW",
+        "--character-ref CHAR-ID=<source>",
+        "--require-character CHAR-ID",
     ]:
         if marker not in compiled_video_template:
             fail(f"compiled video prompt template missing marker: {marker}")
@@ -572,6 +574,7 @@ def main() -> None:
         "参考作品按职能转译",
         "宣传画质词与幻想主体兼容",
         "双层分镜、单格选择与制作路线剔除",
+        "视频请求强制使用全部角色参考图",
     ]:
         if marker not in acceptance_cases:
             fail(f"acceptance cases missing boundary: {marker}")
@@ -597,6 +600,8 @@ def main() -> None:
         "不渲染色块、文字、HEX或版式",
         "PANEL-ID-CLEAN",
         "CLEAN与REVIEW层",
+        "--character-ref CHAR-ID=<source>",
+        "角色参考图强绑定",
     ]:
         if marker not in quality_checklist:
             fail(f"quality checklist missing storyboard timing boundary: {marker}")
@@ -654,6 +659,10 @@ def main() -> None:
         "build_doctor_report",
         '"doctor"',
         '"--remote"',
+        "--character-ref",
+        "--require-character",
+        "build_character_bound_content",
+        "Missing required character reference image(s)",
     ]:
         if marker not in api_client:
             fail(f"API client missing contract marker: {marker}")
@@ -677,6 +686,8 @@ def main() -> None:
         "REFERENCE-ONLY COLOR",
         "单格选择与导演编译",
         "PANEL-ID-CLEAN",
+        "--character-ref CHAR-ID=URL",
+        "--require-character CHAR-ID",
     ]:
         if marker not in runtime:
             fail(f"runtime orchestration missing boundary: {marker}")

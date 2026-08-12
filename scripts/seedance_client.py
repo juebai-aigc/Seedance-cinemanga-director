@@ -24,6 +24,7 @@ DEFAULT_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
 PENDING_STATUSES = {"queued", "running"}
 TASK_STATUSES = PENDING_STATUSES | {"succeeded", "failed", "cancelled"}
 LOOPBACK_HOSTS = {"localhost", "127.0.0.1", "::1"}
+CHARACTER_ID_PATTERN = re.compile(r"CHAR-[0-9]{3,}")
 
 
 class SeedanceError(RuntimeError):
@@ -196,6 +197,68 @@ def build_content(prompt: str, image_urls: Iterable[str] = ()) -> list[dict[str,
             }
         )
     return content
+
+
+def parse_character_reference(value: str) -> tuple[str, str]:
+    """Parse CHAR-ID=URL without adding non-official fields to API content."""
+
+    character_id, separator, url = value.strip().partition("=")
+    character_id = character_id.strip().upper()
+    if not separator or CHARACTER_ID_PATTERN.fullmatch(character_id) is None:
+        raise SeedanceError(
+            "Character reference must use CHAR-001=https://... or "
+            "CHAR-001=asset://asset-id"
+        )
+    return character_id, _normalize_reference_image_url(url)
+
+
+def build_character_bound_content(
+    prompt: str,
+    character_references: Iterable[str],
+    required_character_ids: Iterable[str],
+    image_urls: Iterable[str] = (),
+) -> list[dict[str, Any]]:
+    """Build content while enforcing complete, ordered character-image binding."""
+
+    bindings: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for raw_reference in character_references:
+        character_id, url = parse_character_reference(raw_reference)
+        if character_id in seen:
+            raise SeedanceError(f"Duplicate character reference: {character_id}")
+        seen.add(character_id)
+        bindings.append((character_id, url))
+
+    # A compiled director prompt names every on-screen role with a stable CHAR-ID.
+    # Treat those IDs as required automatically so a caller cannot accidentally
+    # create the video task while omitting one of its character boards.
+    required: list[str] = list(dict.fromkeys(CHARACTER_ID_PATTERN.findall(prompt.upper())))
+    for raw_character_id in required_character_ids:
+        character_id = raw_character_id.strip().upper()
+        if CHARACTER_ID_PATTERN.fullmatch(character_id) is None:
+            raise SeedanceError(
+                f"Required character ID must use CHAR-001 form: {raw_character_id}"
+            )
+        if character_id not in required:
+            required.append(character_id)
+    missing = [character_id for character_id in required if character_id not in seen]
+    if missing:
+        raise SeedanceError(
+            "Missing required character reference image(s): " + ", ".join(missing)
+        )
+
+    if bindings:
+        binding_lines = ["【角色参考图强绑定】"]
+        for image_number, (character_id, _) in enumerate(bindings, 1):
+            binding_lines.append(
+                f"图片{image_number}仅绑定{character_id}的身份、脸型、五官、发型、体型与固定妆造；"
+                "该角色跨全片保持一致，不与其他角色融合或互换。"
+            )
+        prompt = "\n".join(binding_lines) + "\n\n" + prompt.strip()
+
+    ordered_urls = [url for _, url in bindings]
+    ordered_urls.extend(image_urls)
+    return build_content(prompt, ordered_urls)
 
 
 def read_content_json(path_value: str) -> list[dict[str, Any]]:
@@ -549,6 +612,20 @@ def build_parser() -> argparse.ArgumentParser:
         default=[],
         help="ordered reference image URL (HTTPS, loopback HTTP, or asset://asset-id)",
     )
+    create_parser.add_argument(
+        "--character-ref",
+        action="append",
+        default=[],
+        metavar="CHAR-ID=URL",
+        help="ordered independent character board, for example CHAR-001=asset://asset-id",
+    )
+    create_parser.add_argument(
+        "--require-character",
+        action="append",
+        default=[],
+        metavar="CHAR-ID",
+        help="fail before task creation unless this character has --character-ref",
+    )
     create_parser.add_argument("--callback-url")
     create_parser.add_argument("--return-last-frame", action="store_true")
     create_parser.add_argument(
@@ -635,11 +712,19 @@ def main(argv: list[str] | None = None) -> int:
 
         if args.command == "create":
             if args.content_json:
-                if args.image_url:
-                    parser.error("--image-url cannot be combined with --content-json")
+                if args.image_url or args.character_ref or args.require_character:
+                    parser.error(
+                        "--image-url, --character-ref and --require-character cannot "
+                        "be combined with --content-json"
+                    )
                 content = read_content_json(args.content_json)
             else:
-                content = build_content(read_prompt(args.prompt_file), args.image_url)
+                content = build_character_bound_content(
+                    read_prompt(args.prompt_file),
+                    args.character_ref,
+                    args.require_character,
+                    args.image_url,
+                )
             payload = build_create_payload(
                 model, content, args.callback_url, args.return_last_frame
             )

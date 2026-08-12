@@ -50,16 +50,16 @@ python scripts/seedance_client.py doctor --remote
 python scripts/seedance_client.py --model doubao-seedance-2-0-260128 create --prompt-file examples/api-prompt.txt --dry-run
 ```
 
-普通参考图必须是 API 可访问的 HTTPS URL；已获本人授权并进入火山方舟可信素材库的人物，也可使用官方 `asset://asset-id` URI。只有本机环回测试允许 HTTP。两者都按“图片1、图片2……”的语义顺序传入，客户端会为每项写入 `role: reference_image`：
+普通参考图必须是 API 可访问的 HTTPS URL；已获本人授权并进入火山方舟可信素材库的人物，也可使用官方 `asset://asset-id` URI。角色板不能再作为无类型的 `--image-url` 传入：使用 `--character-ref CHAR-ID=URL`，并使用 `--require-character CHAR-ID` 声明当前视频必须出现的全部人物。客户端会把角色板排在其他图片之前、自动生成“图片N仅绑定CHAR-ID”的首段，并为实际图片项写入 `role: reference_image`：
 
 ```bash
-python scripts/seedance_client.py create --prompt-file prompt.txt --image-url https://example.com/character.png --image-url https://example.com/location.png --dry-run
+python scripts/seedance_client.py create --prompt-file prompt.txt --character-ref CHAR-001=https://example.com/character.png --require-character CHAR-001 --image-url https://example.com/location.png --dry-run
 ```
 
 可信人物资产示例（只使用账户中确实可用且已授权的 Asset ID）：
 
 ```bash
-python scripts/seedance_client.py create --prompt-file prompt.txt --image-url asset://asset-你的授权资产ID --dry-run
+python scripts/seedance_client.py create --prompt-file prompt.txt --character-ref CHAR-001=asset://asset-你的授权资产ID --require-character CHAR-001 --dry-run
 ```
 
 提交前先建立执行素材清单，例如：
@@ -72,6 +72,14 @@ python scripts/seedance_client.py create --prompt-file prompt.txt --image-url as
 ```
 
 不得提交SKIP镜头、弃用分镜页、多人角色对比装饰图或与当前条无关的角色板。若参考素材数量受账户能力限制，优先保留当前条出镜角色的独立角色板、执行分镜页和连续接力尾帧；不要通过多人拼图规避限制。
+
+若同一条有两个角色，两个ID都要同时绑定和声明：
+
+```bash
+python scripts/seedance_client.py create --prompt-file prompt.txt --character-ref CHAR-001=https://example.com/a.png --character-ref CHAR-002=https://example.com/b.png --require-character CHAR-001 --require-character CHAR-002 --image-url https://example.com/panel-clean.png --dry-run
+```
+
+只写“参考CHAR-002角色板”而没有传入对应图片，不算角色绑定；客户端会扫描最终提示词里的全部 `CHAR-ID` 并在创建前以缺少角色参考图报错，即使调用方漏写对应 `--require-character` 也不会静默放行。该参数继续用于补充隐含或正文未写出的必需角色。
 
 ## 3. 创建并等待结果
 

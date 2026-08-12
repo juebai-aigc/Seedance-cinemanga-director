@@ -21,6 +21,7 @@ from seedance_client import (  # noqa: E402
     SeedanceClient,
     SeedanceError,
     build_content,
+    build_character_bound_content,
     build_create_payload,
     build_doctor_report,
     extract_video_url,
@@ -28,6 +29,7 @@ from seedance_client import (  # noqa: E402
     main,
     normalize_base_url,
     read_content_json,
+    parse_character_reference,
 )
 
 
@@ -91,6 +93,48 @@ class SeedanceClientTests(unittest.TestCase):
         )
         self.assertEqual([item["image_url"]["url"] for item in content[1:]], urls)
         self.assertTrue(all(item["role"] == "reference_image" for item in content[1:]))
+
+    def test_character_binding_injects_ids_and_places_character_boards_first(self) -> None:
+        content = build_character_bound_content(
+            "0–5秒：CHAR-001看向CHAR-002。",
+            [
+                "CHAR-001=https://example.com/a.png",
+                "CHAR-002=asset://asset-b",
+            ],
+            ["CHAR-001", "CHAR-002"],
+            ["https://example.com/storyboard.png"],
+        )
+        self.assertIn("【角色参考图强绑定】", content[0]["text"])
+        self.assertIn("图片1仅绑定CHAR-001", content[0]["text"])
+        self.assertIn("图片2仅绑定CHAR-002", content[0]["text"])
+        self.assertEqual(
+            [item["image_url"]["url"] for item in content[1:]],
+            [
+                "https://example.com/a.png",
+                "asset://asset-b",
+                "https://example.com/storyboard.png",
+            ],
+        )
+        self.assertTrue(all(item["role"] == "reference_image" for item in content[1:]))
+
+    def test_character_binding_fails_on_missing_duplicate_or_invalid_id(self) -> None:
+        with self.assertRaisesRegex(SeedanceError, "Missing required"):
+            build_character_bound_content(
+                "prompt",
+                ["CHAR-001=https://example.com/a.png"],
+                ["CHAR-001", "CHAR-002"],
+            )
+        with self.assertRaisesRegex(SeedanceError, "Duplicate"):
+            build_character_bound_content(
+                "prompt",
+                [
+                    "CHAR-001=https://example.com/a.png",
+                    "CHAR-001=https://example.com/b.png",
+                ],
+                ["CHAR-001"],
+            )
+        with self.assertRaises(SeedanceError):
+            parse_character_reference("hero=https://example.com/a.png")
 
     def test_reference_image_rejects_unsafe_or_malformed_urls(self) -> None:
         invalid_urls = [
@@ -489,6 +533,97 @@ class SeedanceClientTests(unittest.TestCase):
             self.assertEqual(result, 0, stderr.getvalue())
             payload = json.loads(stdout.getvalue())
             self.assertEqual(payload["content"][1]["role"], "reference_image")
+
+    def test_cli_refuses_video_when_required_character_board_is_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            prompt_path = Path(directory) / "prompt.txt"
+            prompt_path.write_text("CHAR-001与CHAR-002同镜。", encoding="utf-8")
+            stderr = StringIO()
+            with redirect_stderr(stderr):
+                result = main(
+                    [
+                        "--env-file",
+                        str(Path(directory) / "missing.env"),
+                        "--model",
+                        "model-id",
+                        "create",
+                        "--prompt-file",
+                        str(prompt_path),
+                        "--character-ref",
+                        "CHAR-001=asset://asset-a",
+                        "--require-character",
+                        "CHAR-001",
+                        "--require-character",
+                        "CHAR-002",
+                        "--dry-run",
+                    ]
+                )
+            self.assertEqual(result, 2)
+            self.assertIn("Missing required character reference", stderr.getvalue())
+
+    def test_cli_auto_requires_character_ids_named_in_prompt(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            prompt_path = Path(directory) / "prompt.txt"
+            prompt_path.write_text("CHAR-001与CHAR-002同镜。", encoding="utf-8")
+            stderr = StringIO()
+            with redirect_stderr(stderr):
+                result = main(
+                    [
+                        "--env-file",
+                        str(Path(directory) / "missing.env"),
+                        "--model",
+                        "model-id",
+                        "create",
+                        "--prompt-file",
+                        str(prompt_path),
+                        "--character-ref",
+                        "CHAR-001=asset://asset-a",
+                        "--dry-run",
+                    ]
+                )
+            self.assertEqual(result, 2)
+            self.assertIn("CHAR-002", stderr.getvalue())
+
+    def test_cli_dry_run_binds_required_characters_before_other_images(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            prompt_path = Path(directory) / "prompt.txt"
+            prompt_path.write_text("CHAR-001与CHAR-002同镜。", encoding="utf-8")
+            stdout = StringIO()
+            with redirect_stdout(stdout):
+                result = main(
+                    [
+                        "--env-file",
+                        str(Path(directory) / "missing.env"),
+                        "--model",
+                        "model-id",
+                        "create",
+                        "--prompt-file",
+                        str(prompt_path),
+                        "--character-ref",
+                        "CHAR-001=asset://asset-a",
+                        "--character-ref",
+                        "CHAR-002=https://example.com/b.png",
+                        "--require-character",
+                        "CHAR-001",
+                        "--require-character",
+                        "CHAR-002",
+                        "--image-url",
+                        "https://example.com/panel.png",
+                        "--dry-run",
+                    ]
+                )
+            self.assertEqual(result, 0)
+            payload = json.loads(stdout.getvalue())
+            self.assertIn("图片1仅绑定CHAR-001", payload["content"][0]["text"])
+            self.assertIn("图片2仅绑定CHAR-002", payload["content"][0]["text"])
+            self.assertEqual(
+                [item["image_url"]["url"] for item in payload["content"][1:]],
+                [
+                    "asset://asset-a",
+                    "https://example.com/b.png",
+                    "https://example.com/panel.png",
+                ],
+            )
 
 
 if __name__ == "__main__":

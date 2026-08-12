@@ -129,7 +129,7 @@ python scripts/seedance_client.py --model doubao-seedance-2-0-260128 create --pr
 确认模型权限和请求体后，实际创建任务并下载：
 
 ```bash
-python scripts/seedance_client.py create --prompt-file prompt.txt --wait --output outputs/seedance.mp4
+python scripts/seedance_client.py create --prompt-file prompt.txt --character-ref CHAR-001=<角色板URL或asset URI> --require-character CHAR-001 --image-url <CLEAN分镜URL> --wait --output outputs/seedance.mp4
 ```
 
 如果创建响应在返回任务ID前断开，先用列表恢复可能已经接收的任务，避免重复计费：
@@ -140,7 +140,7 @@ python scripts/seedance_client.py list --status running --filter-model ep-你的
 
 创建视频可能产生费用，因此 Skill 必须先 dry-run，且只有用户明确要求实际生成时才调用创建接口。完整配置与命令见 [API 接入文档](docs/api-integration.md)，Codex / OpenClaw / 其他代理的接入方式见 [Agent 接入文档](docs/agent-integration.md)。
 
-参考图既可使用 API 可访问的 HTTPS URL，也可使用账户中已授权可信人物素材的 `asset://asset-id`；只有本机环回测试允许 HTTP。执行客户端会按 Seedance 2.0 契约写入 `role: reference_image`。首尾帧、视频、音频等其他模态继续通过官方 `content` JSON 透传。
+参考图既可使用 API 可访问的 HTTPS URL，也可使用账户中已授权可信人物素材的 `asset://asset-id`；只有本机环回测试允许 HTTP。人物角色板必须使用 `--character-ref CHAR-ID=URL`，并用 `--require-character CHAR-ID` 声明全部当前USE人物；这会强制验证角色图确实进入请求、把角色图排在其他参考素材之前，并自动建立图片编号与CHAR-ID的一一绑定。非人物参考才使用 `--image-url`。执行客户端会按官方契约写入 `role: reference_image`。
 
 ## 使用示例
 
